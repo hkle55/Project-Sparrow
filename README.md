@@ -99,6 +99,8 @@ otherwise `config/commute.local.toml` if it exists, otherwise the example. Key s
 `safety_buffer_min` (2), `preference_threshold_min` (5), each route's `walk_min`, and the
 staleness limits (`stale_after_s` 120, `discard_after_s` 600). Find stop IDs with
 `scripts/find_stops.py --route 40 --direction 1 --name "Lombard"`.
+A commute can also include a shuttle that runs on TripShot (`provider = "tripshot"`);
+the example profile shows how.
 
 The repository is public, so real commute stops belong only in the gitignored local
 profile.
