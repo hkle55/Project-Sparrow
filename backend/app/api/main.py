@@ -48,7 +48,7 @@ def now_utc() -> datetime:
 
 class ObservationIn(BaseModel):
     route: str = Field(max_length=8)
-    stop_id: str = Field(max_length=16)
+    stop_id: str = Field(max_length=64)  # TripShot stop IDs are 36-character UUIDs
     arrived_at: float | None = None  # epoch seconds; default: now
     vehicle_id: str | None = Field(default=None, max_length=16)
     note: str | None = Field(default=None, max_length=200)
@@ -70,16 +70,17 @@ def create_app(
     async def lifespan(app: FastAPI):
         cfg = config or load_config()
         options = [o for m in cfg.modes.values() for o in m.options]
+        septa = [o for o in options if o.provider == "septa"]
         app.state.config = cfg
         app.state.options = options
         app.state.client = client or TransitClient(
-            {o.route for o in options}, {o.stop_id for o in options}, cfg.settings.tz
+            {o.route for o in septa}, {o.stop_id for o in septa}, cfg.settings.tz
         )
         app.state.db = store.connect(db_path)
         task = None
-        if collect and options:
+        if collect and septa:  # the accuracy collector only understands SEPTA's feed
             task = asyncio.create_task(
-                Collector(app.state.db, app.state.client, options).run()
+                Collector(app.state.db, app.state.client, septa).run()
             )
         log.info("Sparrow loaded %d modes (collector %s)", len(cfg.modes),
                  "on" if task else "off")

@@ -36,3 +36,17 @@ walk_min = 7.0
 label = "To Home"
 preferred_route = "40"
 # No options yet: the return commute isn't configured, so the app shows a setup message.
+
+# A shuttle that runs on TripShot (many campus and employer shuttles do) can be an option
+# next to SEPTA. Its route ID is the `sharedRouteId` in the shuttle site's route page URL.
+# Find the stop ID by opening https://<agency>.tripshot.com/v1/p/shared/route/<route id>
+# and searching for the stop's name. `route` is just the label shown on screen.
+#
+# [[modes.home.options]]
+# provider = "tripshot"
+# tripshot_host = "example.tripshot.com"
+# tripshot_route_id = "00000000-0000-0000-0000-000000000000"
+# route = "LOOP"
+# stop_id = "00000000-0000-0000-0000-000000000000"
+# stop_name = "Shuttle stop name"
+# walk_min = 5.0

@@ -7,7 +7,8 @@
 | `app/config.py` | Load and validate the TOML commute profile (modes → route options: route, direction, stop, walk time) |
 | `app/transit/gtfs_rt.py` | Parse GTFS-RT trip updates. Keep only configured routes and stops. Record trip state (canceled, skipped stops, remaining stops) |
 | `app/transit/schedules.py` | Parse BusSchedules JSON (local time → UTC) |
-| `app/transit/client.py` | HTTP with timeouts, 2 attempts with backoff, TTL cache (20 s RT, 5 min schedules), last-good fallback, 10 s error backoff |
+| `app/transit/tripshot.py` | Parse a TripShot shuttle route's `/live` JSON (today's rides, ETAs, bus GPS times) |
+| `app/transit/client.py` | HTTP with timeouts, 2 attempts with backoff, TTL cache (20 s RT and TripShot, 5 min schedules), last-good fallback, 10 s error backoff |
 | `app/predictions/arrivals.py` | Merge live and scheduled data per stop into labeled `Arrival`s |
 | `app/recommendations/engine.py` | Pure departure and route-choice logic |
 | `app/service.py` | Orchestrate a request and build the compact response |
@@ -34,6 +35,30 @@
    unless another boards more than the threshold sooner.
 6. The response carries epoch times, floored durations, and data status
    (live / stale / offline) plus any upstream error.
+
+### Shuttle options (TripShot)
+
+An option with `provider = "tripshot"` (for example a university loop shuttle) skips steps
+1–2 and 4 above. Instead:
+
+1. `TransitClient.tripshot_live(host, route_id)` fetches
+   `https://<host>/v2/p/shared/route/<route_id>/live?day=<local date>` (20 s cache, key
+   includes the day). One ~180 KB response has every ride today: `liveRides` with a bus
+   and its last GPS time, and `nonliveRides` not started yet. Each lists its stops with a
+   scheduled time, TripShot's ETA, and a status. (The region-wide `/v1/p/liveStatus` is
+   ~28 MB, so it isn't used.)
+2. `build_tripshot_arrivals` labels each upcoming visit to the stop:
+   - **LIVE**: the ride has a bus with GPS, and this is that bus's *next* visit. STALE after
+     120 s of GPS or ETA age.
+   - **ESTIMATED**: the same bus's later laps of a loop (TripShot's ETA for those is
+     usually just the timetable), or a ride not started whose ETA differs from the timetable.
+   - **SCHEDULED**: everything else, including when the live data is older than 600 s.
+   - Hidden: `Departed`, `Skipped`, `Canceled`, and any status not known today.
+   Loops visit a stop several times per ride, so the arrival ID is `<rideId>#<position>`.
+3. With SEPTA and a shuttle in one commute, `data.status` is the worst of the feeds, so the
+   header never says LIVE while one source is down. Each arrival keeps its own label.
+
+The accuracy collector (`/observe`, validation report) only covers SEPTA.
 
 ## Key decisions and trade-offs
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from datetime import datetime, time
@@ -26,15 +27,28 @@ class ConfigError(ValueError):
     pass
 
 
+PROVIDERS = ("septa", "tripshot")
+# A TripShot agency's public site, e.g. "<agency>.tripshot.com". Checked so a typo in the
+# profile can't point Sparrow at some other server.
+_TRIPSHOT_HOST = re.compile(r"^[a-z0-9-]+\.tripshot\.com$")
+
+
 @dataclass(frozen=True)
 class RouteOption:
-    """One way to make the trip: board `route` at `stop_id` heading `direction_id`."""
+    """One way to make the trip: board `route` at `stop_id` heading `direction_id`.
+
+    `provider` says where the data comes from: SEPTA (the default), or a TripShot-run
+    shuttle, which also needs its site host and route ID. For TripShot, `route` is just
+    the short label shown on screen and `direction_id` is unused (None)."""
 
     route: str
-    direction_id: int
+    direction_id: int | None
     stop_id: str
     stop_name: str
     walk_min: float
+    provider: str = "septa"
+    tripshot_host: str | None = None
+    tripshot_route_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -98,20 +112,29 @@ def _hhmm(value: str, name: str) -> time:
 
 
 def _parse_option(raw: dict, where: str) -> RouteOption:
+    provider = str(raw.get("provider", "septa"))
+    if provider not in PROVIDERS:
+        raise ConfigError(f"{where}: provider must be one of {list(PROVIDERS)}")
+    tripshot = provider == "tripshot"
     try:
         opt = RouteOption(
             route=str(raw["route"]),
-            direction_id=int(raw["direction_id"]),
+            direction_id=None if tripshot else int(raw["direction_id"]),
             stop_id=str(raw["stop_id"]),
             stop_name=str(raw.get("stop_name", raw["stop_id"])),
             walk_min=float(raw["walk_min"]),
+            provider=provider,
+            tripshot_host=str(raw["tripshot_host"]) if tripshot else None,
+            tripshot_route_id=str(raw["tripshot_route_id"]) if tripshot else None,
         )
     except KeyError as exc:
         raise ConfigError(f"{where}: missing field {exc}") from exc
     if opt.walk_min < 0:
         raise ConfigError(f"{where}: walk_min must be >= 0")
-    if opt.direction_id not in (0, 1):
+    if not tripshot and opt.direction_id not in (0, 1):
         raise ConfigError(f"{where}: direction_id must be 0 or 1")
+    if tripshot and not _TRIPSHOT_HOST.match(opt.tripshot_host or ""):
+        raise ConfigError(f"{where}: tripshot_host must look like <agency>.tripshot.com")
     return opt
 
 
@@ -135,6 +158,10 @@ def parse_config(data: dict, source: str = "<memory>") -> SparrowConfig:
             _parse_option(o, f"modes.{key}.options[{i}]")
             for i, o in enumerate(raw_mode.get("options", []))
         )
+        routes = [o.route for o in options]
+        if len(set(routes)) != len(routes):
+            # Arrivals are keyed by route label, so a repeat would hide one option's buses.
+            raise ConfigError(f"modes.{key}: each option needs a different route label")
         preferred = raw_mode.get("preferred_route")
         if preferred is not None and options and preferred not in {o.route for o in options}:
             raise ConfigError(f"modes.{key}: preferred_route {preferred!r} has no option")

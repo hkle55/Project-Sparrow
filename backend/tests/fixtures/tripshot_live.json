@@ -1,0 +1,253 @@
+{
+ "InternalRouteLiveData": {
+  "sharedRouteId": "route-1",
+  "inexactLiveData": [],
+  "exactLiveData": [
+   {
+    "direction": "NonDirectional",
+    "directionName": null,
+    "liveTrips": [],
+    "liveTimetable": [],
+    "liveRides": [
+     {
+      "vehicle": {
+       "vehicleId": "id-V-1",
+       "name": "V-1"
+      },
+      "vehicleStatus": {
+       "vehicleId": "id-V-1",
+       "name": "V-1",
+       "when": "2026-12-16T23:19:50.123456789000Z",
+       "liveDataAvailable": true,
+       "location": {
+        "lt": 0,
+        "lg": 0
+       }
+      },
+      "ride": {
+       "rideId": "ride-live",
+       "routeId": "route-1",
+       "state": {
+        "Active": []
+       },
+       "lastEtaUpdate": "2026-12-16T23:19:55.123456789000Z",
+       "lateBySec": 0,
+       "liveDataAvailable": true,
+       "stopStatus": [
+        {
+         "Departed": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-16T22:50:00.000Z",
+          "stopId": "stop-A",
+          "timepoint": true,
+          "viaIdx": 0,
+          "visitType": "DropOffOrPickup",
+          "arrivalTime": "2026-12-16T22:51:00.000Z",
+          "departureTime": "2026-12-16T22:52:00.000Z",
+          "expectedArrivalTime": "2026-12-16T22:51:00.000Z"
+         }
+        },
+        {
+         "Departed": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-16T22:55:00.000Z",
+          "stopId": "stop-B",
+          "timepoint": true,
+          "viaIdx": 1,
+          "visitType": "DropOffOrPickup",
+          "expectedArrivalTime": "2026-12-16T22:56:00.000Z"
+         }
+        },
+        {
+         "Awaiting": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-16T23:28:00.000Z",
+          "stopId": "stop-A",
+          "timepoint": true,
+          "viaIdx": 0,
+          "visitType": "DropOffOrPickup",
+          "riderStatus": "OnTime",
+          "expectedArrivalTime": "2026-12-16T23:29:00.123456789000Z"
+         }
+        },
+        {
+         "Awaiting": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-16T23:33:00.000Z",
+          "stopId": "stop-B",
+          "timepoint": true,
+          "viaIdx": 1,
+          "visitType": "DropOffOrPickup",
+          "expectedArrivalTime": "2026-12-16T23:34:00.000Z"
+         }
+        },
+        {
+         "Awaiting": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-17T00:08:00.000Z",
+          "stopId": "stop-A",
+          "timepoint": true,
+          "viaIdx": 0,
+          "visitType": "DropOffOrPickup",
+          "expectedArrivalTime": "2026-12-17T00:08:00.000Z"
+         }
+        }
+       ]
+      }
+     },
+     {
+      "vehicle": {
+       "vehicleId": "id-V-2",
+       "name": "V-2"
+      },
+      "vehicleStatus": {
+       "vehicleId": "id-V-2",
+       "name": "V-2",
+       "when": "2026-12-16T23:00:00.000Z",
+       "liveDataAvailable": false,
+       "location": {
+        "lt": 0,
+        "lg": 0
+       }
+      },
+      "ride": {
+       "rideId": "ride-nogps",
+       "routeId": "route-1",
+       "state": {
+        "Active": []
+       },
+       "lastEtaUpdate": "2026-12-16T23:19:55.000Z",
+       "lateBySec": 0,
+       "liveDataAvailable": true,
+       "stopStatus": [
+        {
+         "Awaiting": {
+          "byRequest": "av",
+          "scheduledAt": "00:00:00",
+          "scheduledDepartureTime": "2026-12-16T23:45:00.000Z",
+          "stopId": "stop-A",
+          "timepoint": true,
+          "viaIdx": 0,
+          "visitType": "DropOffOrPickup",
+          "expectedArrivalTime": "2026-12-16T23:47:00.000Z"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "nonliveRides": [
+     {
+      "rideId": "ride-accepted",
+      "routeId": "route-1",
+      "state": {
+       "Accepted": []
+      },
+      "lastEtaUpdate": "2026-12-16T23:19:55.000Z",
+      "lateBySec": 0,
+      "liveDataAvailable": true,
+      "stopStatus": [
+       {
+        "Awaiting": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "scheduledDepartureTime": "2026-12-16T23:40:00.000Z",
+         "stopId": "stop-A",
+         "timepoint": true,
+         "viaIdx": 0,
+         "visitType": "DropOffOrPickup",
+         "expectedArrivalTime": "2026-12-16T23:41:00.000Z"
+        }
+       }
+      ]
+     },
+     {
+      "rideId": "ride-scheduled",
+      "routeId": "route-1",
+      "state": {
+       "Scheduled": []
+      },
+      "lastEtaUpdate": "2026-12-16T23:19:55.000Z",
+      "lateBySec": 0,
+      "liveDataAvailable": true,
+      "stopStatus": [
+       {
+        "Awaiting": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "scheduledDepartureTime": "2026-12-16T23:50:00.000Z",
+         "stopId": "stop-A",
+         "timepoint": true,
+         "viaIdx": 0,
+         "visitType": "DropOffOrPickup",
+         "expectedArrivalTime": "2026-12-16T23:50:00.000Z"
+        }
+       }
+      ]
+     },
+     {
+      "rideId": "ride-odd",
+      "routeId": "route-1",
+      "state": {
+       "Accepted": []
+      },
+      "lastEtaUpdate": "2026-12-16T23:19:55.000Z",
+      "lateBySec": 0,
+      "liveDataAvailable": true,
+      "stopStatus": [
+       {
+        "Skipped": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "scheduledDepartureTime": "2026-12-16T23:55:00.000Z",
+         "stopId": "stop-A",
+         "timepoint": true,
+         "viaIdx": 0,
+         "visitType": "DropOffOrPickup"
+        }
+       },
+       {
+        "Canceled": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "scheduledDepartureTime": "2026-12-17T00:00:00.000Z",
+         "stopId": "stop-A",
+         "timepoint": true,
+         "viaIdx": 0,
+         "visitType": "DropOffOrPickup"
+        }
+       },
+       {
+        "Teleported": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "scheduledDepartureTime": "2026-12-17T00:02:00.000Z",
+         "stopId": "stop-A",
+         "timepoint": true,
+         "viaIdx": 0,
+         "visitType": "DropOffOrPickup",
+         "expectedArrivalTime": "2026-12-17T00:02:00.000Z"
+        }
+       },
+       {
+        "Awaiting": {
+         "byRequest": "av",
+         "scheduledAt": "00:00:00",
+         "stopId": "stop-C",
+         "timepoint": true,
+         "viaIdx": 2,
+         "visitType": "DropOffOrPickup"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
