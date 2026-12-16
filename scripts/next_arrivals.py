@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from app.config import load_config  # noqa: E402
-from app.predictions.arrivals import build_arrivals  # noqa: E402
+from app.predictions.arrivals import build_arrivals, build_tripshot_arrivals  # noqa: E402
 from app.transit.client import TransitClient  # noqa: E402
 
 
@@ -28,27 +28,31 @@ async def main(mode_key: str) -> int:
         return 0
 
     tz = cfg.settings.tz
-    client = TransitClient(
-        {o.route for o in mode.options}, {o.stop_id for o in mode.options}, tz
-    )
+    septa = [o for o in mode.options if o.provider == "septa"]
+    client = TransitClient({o.route for o in septa}, {o.stop_id for o in septa}, tz)
     try:
-        tu = await client.trip_updates()
+        tu = await client.trip_updates() if septa else None
         now = datetime.now(UTC)
-        if tu.error:
+        if tu is not None and tu.error:
             print(f"!! trip updates unavailable: {tu.error}")
-        else:
+        elif tu is not None:
             age = (now - tu.value.feed_timestamp).total_seconds()
             print(f"trip updates generated {age:.0f}s ago")
         for opt in mode.options:
-            sched = await client.schedule(opt.stop_id, opt.route)
-            if sched.error:
-                print(f"!! schedule unavailable for {opt.route}: {sched.error}")
-            arrivals = build_arrivals(opt, now, tu.value, sched.value, cfg.settings)
+            if opt.provider == "tripshot":
+                live = await client.tripshot_live(opt.tripshot_host, opt.tripshot_route_id)
+                if live.error:
+                    print(f"!! {opt.tripshot_host} unavailable: {live.error}")
+                arrivals = build_tripshot_arrivals(opt, now, live.value, cfg.settings)
+                where = f"TripShot {opt.tripshot_host}"
+            else:
+                sched = await client.schedule(opt.stop_id, opt.route)
+                if sched.error:
+                    print(f"!! schedule unavailable for {opt.route}: {sched.error}")
+                arrivals = build_arrivals(opt, now, tu.value, sched.value, cfg.settings)
+                where = f"dir {opt.direction_id}"
             n = cfg.settings.arrivals_per_route
-            print(
-                f"\nRoute {opt.route} (dir {opt.direction_id}) "
-                f"at {opt.stop_name} [{opt.stop_id}]"
-            )
+            print(f"\nRoute {opt.route} ({where}) at {opt.stop_name} [{opt.stop_id}]")
             if not arrivals:
                 print("  no upcoming arrivals available")
             for a in arrivals[:n]:

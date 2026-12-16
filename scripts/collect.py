@@ -25,7 +25,8 @@ from app.validation.collector import DEFAULT_INTERVAL_S, Collector  # noqa: E402
 
 async def main(once: bool, interval: float) -> None:
     cfg = load_config()
-    options = [o for m in cfg.modes.values() for o in m.options]
+    # The accuracy collector only understands SEPTA's feed; shuttle options are skipped.
+    options = [o for m in cfg.modes.values() for o in m.options if o.provider == "septa"]
     db = store.connect(os.environ.get("SPARROW_DB") or DEFAULT_DB)
     routes, stops = {o.route for o in options}, {o.stop_id for o in options}
     client = TransitClient(routes, stops, cfg.settings.tz)

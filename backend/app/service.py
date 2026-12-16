@@ -1,4 +1,4 @@
-"""Glue: fetch SEPTA data -> labeled arrivals -> recommendation -> compact API response."""
+"""Glue: fetch SEPTA/TripShot data -> labeled arrivals -> recommendation -> compact API response."""
 
 from __future__ import annotations
 
@@ -15,10 +15,14 @@ from app.api.schemas import (
     RouteOut,
 )
 from app.config import CommuteMode, Settings
-from app.predictions.arrivals import Arrival, build_arrivals, usable_snapshot
+from app.predictions.arrivals import (
+    Arrival,
+    build_arrivals,
+    build_tripshot_arrivals,
+    usable_snapshot,
+)
 from app.recommendations.engine import Plan, Recommendation, RouteArrivals, recommend
 from app.transit.client import Fetched, TransitClient
-from app.transit.models import TripUpdatesSnapshot
 
 
 def _epoch(dt: datetime | None) -> int | None:
@@ -131,6 +135,26 @@ def build_response(
     )
 
 
+_WORST = {"live": 0, "stale": 1, "offline": 2}
+
+
+def combine_data_info(infos: list[DataInfo]) -> DataInfo:
+    """One status for a commute that uses several feeds (SEPTA plus a shuttle): the worst
+    of them, so the header never says LIVE while one source is down or old. Each arrival
+    still carries its own live/scheduled label."""
+    if len(infos) == 1:
+        return infos[0]
+    ages = [i.feed_age_s for i in infos if i.feed_age_s is not None]
+    fetched = [i.fetched_at for i in infos if i.fetched_at is not None]
+    errors = [i.error for i in infos if i.error]
+    return DataInfo(
+        status=max((i.status for i in infos), key=_WORST.__getitem__),
+        feed_age_s=max(ages) if ages else None,
+        fetched_at=min(fetched) if fetched else None,
+        error="; ".join(errors) or None,
+    )
+
+
 async def commute_status(
     client: TransitClient, mode: CommuteMode, settings: Settings, clock: Callable[[], datetime]
 ) -> CommuteOut:
@@ -139,19 +163,34 @@ async def commute_status(
         empty = Fetched(None, None, None)
         return build_response(mode, settings, now, {}, data_info(empty, now, settings))
 
-    tu = await client.trip_updates()
-    scheds = {o.route: await client.schedule(o.stop_id, o.route) for o in mode.options}
+    septa = [o for o in mode.options if o.provider == "septa"]
+    shuttles = [o for o in mode.options if o.provider == "tripshot"]
+    tu = await client.trip_updates() if septa else None
+    scheds = {o.route: await client.schedule(o.stop_id, o.route) for o in septa}
+    live = {
+        o.route: await client.tripshot_live(o.tripshot_host, o.tripshot_route_id)
+        for o in shuttles
+    }
     now = clock()  # after fetching, so `now` is never earlier than the data
-    snapshot: TripUpdatesSnapshot | None = tu.value
-    arrivals: dict[str, list[Arrival]] = {}
-    errors = [tu.error] if tu.error else []
-    for opt in mode.options:
-        sched = scheds[opt.route]
-        if sched.error:
-            errors.append(f"schedule {opt.route}: {sched.error}")
-        arrivals[opt.route] = build_arrivals(opt, now, snapshot, sched.value, settings)
 
-    info = data_info(tu, now, settings)
-    if errors:
-        info.error = "; ".join(errors)
-    return build_response(mode, settings, now, arrivals, info)
+    arrivals: dict[str, list[Arrival]] = {}
+    infos: list[DataInfo] = []
+    if tu is not None:
+        errors = [tu.error] if tu.error else []
+        for opt in septa:
+            sched = scheds[opt.route]
+            if sched.error:
+                errors.append(f"schedule {opt.route}: {sched.error}")
+            arrivals[opt.route] = build_arrivals(opt, now, tu.value, sched.value, settings)
+        info = data_info(tu, now, settings)
+        if errors:
+            info.error = "; ".join(errors)
+        infos.append(info)
+    for opt in shuttles:
+        fetched = live[opt.route]
+        arrivals[opt.route] = build_tripshot_arrivals(opt, now, fetched.value, settings)
+        info = data_info(fetched, now, settings)
+        if info.error:
+            info.error = f"{opt.route}: {info.error}"
+        infos.append(info)
+    return build_response(mode, settings, now, arrivals, combine_data_info(infos))

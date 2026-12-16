@@ -1,4 +1,4 @@
-"""Fetch SEPTA data with caching, timeouts, bounded retries, and last-good fallback.
+"""Fetch SEPTA and TripShot data with caching, timeouts, bounded retries, last-good fallback.
 
 One TransitClient is shared by the whole app. However many browsers or devices poll
 Sparrow, SEPTA sees at most one trip-updates request per `tu_ttl` seconds.
@@ -22,8 +22,15 @@ from .gtfs_rt import (
     parse_trip_updates,
     parse_vehicle_positions,
 )
-from .models import ScheduledArrival, TransitDataError, TripUpdatesSnapshot, VehicleSnapshot
+from .models import (
+    ScheduledArrival,
+    TransitDataError,
+    TripShotSnapshot,
+    TripUpdatesSnapshot,
+    VehicleSnapshot,
+)
 from .schedules import BUS_SCHEDULES_URL, parse_bus_schedules, schedule_params
+from .tripshot import live_params, live_url, parse_route_live
 
 log = logging.getLogger(__name__)
 
@@ -146,3 +153,18 @@ class TransitClient:
             return parse_bus_schedules(payload, route, stop_id, self.tz)
 
         return await self._cached(f"schedule:{stop_id}:{route}", self.schedule_ttl, load)
+
+    async def tripshot_live(self, host: str, route_id: str) -> Fetched:
+        """Today's rides on one TripShot route, with live ETAs. Cached like trip updates."""
+        day = self.clock().astimezone(self.tz).date()
+
+        async def load() -> TripShotSnapshot:
+            resp = await self._get(live_url(host, route_id), live_params(day))
+            try:
+                payload = resp.json()
+            except ValueError as exc:
+                raise TransitDataError("TripShot returned invalid JSON") from exc
+            return parse_route_live(payload, self.clock())
+
+        # The day is part of the key, so yesterday's rides are never served after midnight.
+        return await self._cached(f"tripshot:{host}:{route_id}:{day}", self.tu_ttl, load)

@@ -15,8 +15,8 @@ DataStatus = Literal["live", "stale", "offline"]
 
 class DataInfo(BaseModel):
     status: DataStatus  # live: fresh feed; stale: old feed; offline: no usable live feed
-    feed_age_s: int | None  # seconds since SEPTA generated the data we're using
-    fetched_at: int | None  # last successful fetch from SEPTA
+    feed_age_s: int | None  # seconds since the agency generated the data (oldest feed)
+    fetched_at: int | None  # last successful fetch (oldest feed)
     error: str | None = None  # most recent upstream problem, if any
 
 

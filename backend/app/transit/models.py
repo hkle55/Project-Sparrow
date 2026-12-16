@@ -81,3 +81,31 @@ class VehicleSample:
 class VehicleSnapshot:
     feed_timestamp: datetime
     vehicles: list[VehicleSample] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class TripShotVisit:
+    """One planned stop of a TripShot ride. A loop route visits the same stop several
+    times per ride, so (ride_id, visit) identifies it, not ride_id alone."""
+
+    ride_id: str
+    visit: int  # position of this stop in the ride's stop list
+    stop_id: str
+    state: str  # TripShot stop status: Awaiting, Present, Departed, Skipped, Canceled
+    scheduled: datetime
+    expected: datetime | None  # TripShot's ETA (for a ride not started yet: a projection)
+    ride_state: str  # Scheduled, Accepted, Active, ...
+    vehicle_id: str | None = None  # bus name, only for a ride with a bus on it
+    vehicle_seen_at: datetime | None = None  # that bus's latest GPS report
+    eta_updated_at: datetime | None = None  # when TripShot last recomputed this ride's ETAs
+
+
+@dataclass
+class TripShotSnapshot:
+    """Today's rides of one TripShot route: live ones (with a bus) and ones not started."""
+
+    feed_timestamp: datetime  # newest ETA update in the response
+    visits: list[TripShotVisit] = field(default_factory=list)
+
+    def for_stop(self, stop_id: str) -> list[TripShotVisit]:
+        return [v for v in self.visits if v.stop_id == stop_id]
